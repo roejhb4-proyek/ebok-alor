@@ -1,0 +1,706 @@
+title:Aplikasi Pelaporan BOK Realtime Cloud:aplikasi_bok_realtime.html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Realisasi DAK NF BOK Puskesmas - Realtime Cloud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-height-screen text-slate-800">
+
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8 border border-slate-100">
+            <div class="text-center space-y-3 mb-6">
+                <div class="inline-flex bg-teal-50 text-teal-600 p-4 rounded-2xl border border-teal-100">
+                    <i class="fa-solid fa-cloud-bolt text-3xl animate-pulse"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">E-BOK SIK REALTIME</h2>
+                <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">☁️ Koneksi Database Awan Terpusat</p>
+                <div class="h-0.5 w-16 bg-teal-500 mx-auto rounded-full"></div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="login-user" class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Nama Pengguna / Akun:</label>
+                    <input type="text" id="login-user" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Contoh: dinkes atau pkm_alorkecil">
+                </div>
+
+                <div>
+                    <label for="login-pass" class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Kata Sandi (Password):</label>
+                    <input type="password" id="login-pass" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="••••••••">
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl py-3.5 shadow-md transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-lock-open"></i> <span>Otentikasi & Masuk</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bg-teal-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white p-2 rounded-lg text-teal-700">
+                        <i class="fa-solid fa-tower-cell text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg block leading-none">E-BOK SIK ONLINE</span>
+                        <span class="text-xs text-teal-200">Dinas Kesehatan Kabupaten Alor</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-teal-800 px-3 py-1.5 rounded-xl border border-teal-600">
+                        <label for="global-tahun" class="text-xs font-bold text-teal-200 uppercase tracking-wide"><i class="fa-solid fa-calendar-days mr-1"></i> TA:</label>
+                        <select id="global-tahun" onchange="gantiTahunGlobal()" class="bg-teal-900 text-white text-xs font-bold rounded focus:outline-none cursor-pointer">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                        </select>
+                    </div>
+
+                    <div class="text-right">
+                        <span id="badge-role" class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-teal-900 border border-teal-600 text-teal-100">ADMIN</span>
+                        <p id="label-user-aktif" class="text-[11px] text-teal-100 font-medium mt-0.5">Dinas Kesehatan</p>
+                    </div>
+                    <button onclick="logout()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl font-semibold flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-power-off"></i> <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-200 pb-6 mb-8 gap-4">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight sm:text-3xl">
+                    Laporan Realisasi DAK NF BOK Puskesmas <span class="text-teal-600" id="title-tahun-aktif">TA. 2026</span>
+                </h1>
+                <p class="mt-1 text-sm text-slate-500" id="app-description-text">
+                    Status Server: <span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle text-[10px] mr-1"></i> Terhubung ke Cloud Realtime</span>
+                </p>
+            </div>
+            <div id="upload-box-wrapper" class="bg-white border border-slate-300 rounded-xl p-3 shadow-sm flex items-center space-x-3">
+                <div class="text-xs font-bold uppercase text-slate-500 whitespace-nowrap">
+                    Upload Excel <span class="text-teal-600 font-extrabold font-mono" id="label-upload-tahun">2026</span>:
+                </div>
+                <input type="file" id="upload-excel" accept=".xlsx, .xls" 
+                    class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer" />
+            </div>
+        </div>
+
+        <div id="dashboard-stats" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 opacity-40 transition-all duration-300">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-teal-50 text-teal-600 rounded-xl"><i class="fa-solid fa-coins text-2xl"></i></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-medium block uppercase tracking-wider" id="label-stat-pagu">Total Pagu DAK</span>
+                    <span class="text-xl font-bold text-slate-800" id="stat-total-pagu">Rp 0</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><i class="fa-solid fa-chart-line text-2xl"></i></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-medium block uppercase tracking-wider" id="label-stat-realisasi">Total Realisasi</span>
+                    <span class="text-xl font-bold text-slate-800" id="stat-total-realisasi">Rp 0</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs text-slate-400 font-medium uppercase tracking-wider" id="label-stat-persen">Capaian Penyerapan Total</span>
+                    <span class="text-lg font-bold text-teal-600" id="stat-avg-persen">0%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2">
+                    <div id="stat-progress-bar" class="bg-teal-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm opacity-40 pointer-events-none transition-all duration-300" id="input-container-box">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <h2 class="font-bold text-lg text-slate-800 flex items-center">
+                            <i class="fa-solid fa-shield-halved text-teal-600 mr-2"></i> Area Input Data <span id="form-tahun-tag" class="ml-1 text-teal-600 font-mono">2026</span>
+                        </h2>
+                    </div>
+
+                    <form id="form-laporan" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nama Puskesmas Pelapor</label>
+                            <div id="wrapper-select-puskesmas" class="relative hidden">
+                                <select id="select-puskesmas" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium appearance-none">
+                                    <option value="" disabled selected>-- Pilih Puskesmas --</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500"><i class="fa-solid fa-chevron-down text-sm"></i></div>
+                            </div>
+                            <div id="wrapper-text-puskesmas" class="hidden w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 font-bold text-slate-700 flex items-center space-x-2">
+                                <i class="fa-solid fa-lock text-slate-400 text-xs"></i>
+                                <span id="text-puskesmas-terkunci">-</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="select-menu" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Pilih Menu Kegiatan</label>
+                            <div class="relative">
+                                <select id="select-menu" disabled class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium appearance-none disabled:opacity-50">
+                                    <option value="" disabled selected>-- Silakan Pilih Kegiatan --</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500"><i class="fa-solid fa-chevron-down text-sm"></i></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl space-y-3.5 border border-slate-200">
+                            <div class="text-center text-xs text-slate-400 py-6" id="empty-state-text">
+                                <i class="fa-solid fa-circle-info text-2xl mb-2 text-slate-300 block"></i>
+                                Pilih menu kegiatan di atas untuk menampilkan data anggaran
+                            </div>
+                            
+                            <div class="hidden-field hidden">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Jenis Kegiatan</span>
+                                <p id="val-jenis" class="text-sm font-semibold text-slate-700 mt-0.5">-</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 hidden-field hidden">
+                                <div>
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Pagu Anggaran</span>
+                                    <p id="val-pagu" class="text-sm font-bold text-slate-800 mt-0.5">-</p>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Realisasi</span>
+                                    <p id="val-realisasi" class="text-sm font-bold text-teal-700 mt-0.5">-</p>
+                                </div>
+                            </div>
+                            <div class="hidden-field hidden">
+                                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">% Capaian Realisasi (Bulat)</span>
+                                <div class="flex items-center space-x-2 mt-1">
+                                    <div class="w-full bg-slate-200 rounded-full h-2"><div id="bar-capaian" class="bg-emerald-500 h-2 rounded-full" style="width: 0%"></div></div>
+                                    <span id="val-persen" class="text-sm font-extrabold text-emerald-600 block">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-keterangan" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Keterangan / Alasan Kendala</label>
+                            <textarea id="input-keterangan" rows="3" disabled
+                                class="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm disabled:opacity-50"
+                                placeholder="Tuliskan kendala atau alasan realisasi anggaran..."></textarea>
+                        </div>
+
+                        <button type="button" id="btn-simpan" disabled
+                            class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl py-3.5 px-4 shadow-md transition flex items-center justify-center space-x-2">
+                            <i class="fa-regular fa-floppy-disk"></i> <span>Kirim Keterangan ke Cloud TA <span class="btn-tahun-tag">2026</span></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full opacity-40 pointer-events-none transition-all duration-300" id="table-container-box">
+                    
+                    <div class="p-6 border-b border-slate-100 bg-white space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <h2 class="font-bold text-lg text-slate-800 flex items-center"><i class="fa-solid fa-database text-teal-600 mr-2"></i> Rekapitulasi Realisasi (<span class="rekap-tahun-tag">2026</span>)</h2>
+                                <p class="text-[11px] text-slate-400 mt-0.5" id="label-deskripsi-tabel">Daftar pemantauan data anggaran</p>
+                            </div>
+                            <button id="btn-ekspor-rekap" onclick="exportToCSV()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-emerald-700 flex items-center space-x-2 shadow-sm">
+                                <i class="fa-solid fa-file-excel"></i> <span>Ekspor TA <span class="rekap-tahun-tag">2026</span> ke Excel</span>
+                            </button>
+                        </div>
+
+                        <div id="wrapper-filter-kolektif" class="bg-teal-50/70 border border-teal-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+                            <label for="filter-rekap-menu" class="text-xs font-bold uppercase text-teal-800 whitespace-nowrap flex items-center">
+                                <i class="fa-solid fa-filter text-teal-600 mr-2"></i> Filter Menu Kegiatan:
+                            </label>
+                            <div class="relative flex-grow">
+                                <select id="filter-rekap-menu" onchange="renderTable()" class="w-full bg-white border border-teal-200 rounded-xl px-3 py-2.5 text-xs text-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500 appearance-none cursor-pointer shadow-sm">
+                                    <option value="ALL">-- Tampilkan Semua Kegiatan --</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-teal-600"><i class="fa-solid fa-chevron-down text-xs"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto custom-scroll flex-grow">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100">
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider text-center w-8">No</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider">Puskesmas</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider">Menu Kegiatan</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider text-right">Pagu</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider text-right">Realisasi</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider text-center">%</th>
+                                    <th class="py-3 px-3 font-bold uppercase text-slate-400 tracking-wider">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body" class="divide-y divide-slate-100">
+                                <tr><td colspan="7" class="text-center py-8 text-slate-400 italic">Menghubungkan internet cloud...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-emerald-600 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center space-x-3 z-50">
+        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+        <div><p class="font-bold text-sm" id="toast-title">Sinkronisasi Cloud</p><p class="text-xs text-emerald-100" id="toast-msg"></p></div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // WAJIB ISI: Ganti URL di bawah dengan alamat Realtime Database Firebase Anda
+        // =========================================================================
+        const FIREBASE_URL = "https://realisasi-bok-puskesmas-alor-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+        let database = [];
+        let LOGIN_MODE = 'ADMIN'; 
+        let PUSKESMAS_TERVALIDASI = ''; 
+        let TAHUN_AKTIF = '2026'; 
+
+        const ADMIN_USER = "dinkes";
+        const ADMIN_PASS = "admin123";
+        const PKM_DEFAULT_PASS = "pkm123"; 
+
+        // AMBIL DATA SECARA REAL-TIME DARI INTERNET
+        async function fetchDatabaseDariCloud() {
+            if (FIREBASE_URL === "https://realisasi-bok-puskesmas-alor-default-rtdb.asia-southeast1.firebasedatabase.app") {
+                alert("PERINGATAN ADMIN: Anda belum memasukkan URL Firebase di dalam kode HTML baris 241!");
+                return;
+            }
+            try {
+                const response = await fetch(`${FIREBASE_URL}/database_bok.json`);
+                const dataCloud = await response.json();
+                
+                if (dataCloud) {
+                    // Konversi format objek Firebase ke Array Javascript
+                    database = Object.keys(dataCloud).map(key => ({ _fbKey: key, ...dataCloud[key] }));
+                } else {
+                    database = [];
+                }
+                gantiTahunGlobal();
+            } catch (error) {
+                console.error("Gagal sinkronisasi data awan:", error);
+            }
+        }
+
+        // KIRIM / UPDATE DATA KE CLOUD INTERNET
+        async function simpanKeteranganKeCloud(itemData, textKeterangan) {
+            try {
+                // Cari key unik Firebase
+                if(itemData._fbKey) {
+                    await fetch(`${FIREBASE_URL}/database_bok/${itemData._fbKey}/keterangan.json`, {
+                        method: 'PUT',
+                        body: JSON.stringify(textKeterangan)
+                    });
+                    showToast("Cloud Diperbarui", "Keterangan tersimpan langsung di server cloud internet.");
+                    fetchDatabaseDariCloud(); // Refresh data real-time
+                }
+            } catch (error) {
+                alert("Gagal mengirim data, periksa jaringan internet Anda.");
+            }
+        }
+
+        // UNGGAH EXCEL BARU (TIMPA DATA TAHUN BERJALAN DI SERVER TANPA MENGHAPUS TAHUN LAIN)
+        async function uploadSatuSesiExcelKeCloud(dataArrayBaru) {
+            try {
+                // 1. Ambil data lama di server dahulu
+                const response = await fetch(`${FIREBASE_URL}/database_bok.json`);
+                const dataCloudLama = await response.json();
+                
+                let arraySisaTahunLain = [];
+                if(dataCloudLama) {
+                    arraySisaTahunLain = Object.keys(dataCloudLama)
+                        .map(key => dataCloudLama[key])
+                        .filter(item => item.tahun !== TAHUN_AKTIF); // Pertahankan data tahun lalu
+                }
+
+                // 2. Gabungkan data tahun lalu dengan data Excel tahun baru
+                const databaseGabunganTerbaru = [...arraySisaTahunLain, ...dataArrayBaru];
+
+                // 3. Masukkan kembali ke server cloud (Overwriting node)
+                await fetch(`${FIREBASE_URL}/database_bok.json`, {
+                    method: 'PUT',
+                    body: JSON.stringify(databaseGabunganTerbaru)
+                });
+
+                showToast("Excel Induk Berhasil", `Berhasil sinkronisasi data TA. ${TAHUN_AKTIF} ke server pusat.`);
+                fetchDatabaseDariCloud();
+            } catch (error) {
+                alert("Gagal mengunggah berkas ke server awan.");
+            }
+        }
+
+        function handleLogin() {
+            const userInput = document.getElementById('login-user').value.trim().toLowerCase();
+            const passInput = document.getElementById('login-pass').value.trim();
+
+            if (userInput === ADMIN_USER && passInput === ADMIN_PASS) {
+                LOGIN_MODE = 'ADMIN'; PUSKESMAS_TERVALIDASI = '';
+                masukKeSistem("Dinas Kesehatan (Admin)", "ADMIN");
+            } else if (userInput.startsWith("pkm_") && passInput === PKM_DEFAULT_PASS) {
+                LOGIN_MODE = 'PUSKESMAS';
+                let keyword = userInput.substring(4).replace(/[^a-z0-9]/g, '');
+                
+                let pencocokan = database.find(item => item.puskesmas.toLowerCase().replace(/[^a-z0-9]/g, '').includes(keyword));
+                PUSKESMAS_TERVALIDASI = pencocokan ? pencocokan.puskesmas : "Puskesmas " + userInput.substring(4).toUpperCase();
+                masukKeSistem(PUSKESMAS_TERVALIDASI, "USER");
+            } else {
+                alert("Identitas atau password salah!");
+            }
+        }
+
+        function masukKeSistem(namaTampilan, labelBadge) {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('badge-role').innerText = labelBadge;
+            document.getElementById('label-user-aktif').innerText = namaTampilan;
+
+            const wrapperSelect = document.getElementById('wrapper-select-puskesmas');
+            const wrapperText = document.getElementById('wrapper-text-puskesmas');
+            const textTerkunci = document.getElementById('text-puskesmas-terkunci');
+
+            if (LOGIN_MODE === 'ADMIN') {
+                document.getElementById('badge-role').className = "text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-teal-900 border border-teal-600 text-teal-100";
+                document.getElementById('upload-box-wrapper').classList.remove('hidden');
+                document.getElementById('btn-ekspor-rekap').classList.remove('hidden');
+                document.getElementById('wrapper-filter-kolektif').classList.remove('hidden');
+                wrapperSelect.classList.remove('hidden'); wrapperText.classList.add('hidden');
+            } else {
+                document.getElementById('badge-role').className = "text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200";
+                document.getElementById('upload-box-wrapper').classList.add('hidden');
+                document.getElementById('btn-ekspor-rekap').classList.add('hidden');
+                document.getElementById('wrapper-filter-kolektif').classList.add('hidden');
+                wrapperSelect.classList.add('hidden'); wrapperText.classList.remove('hidden');
+                
+                let keywordBersih = namaTampilan.toLowerCase().replace(/[^a-z0-9]/g, '').replace('puskesmas', '');
+                let namaResmiExcel = database.find(item => item.puskesmas.toLowerCase().replace(/[^a-z0-9]/g, '').includes(keywordBersih));
+                if (namaResmiExcel) { PUSKESMAS_TERVALIDASI = namaResmiExcel.puskesmas; }
+                textTerkunci.innerText = PUSKESMAS_TERVALIDASI;
+            }
+            
+            gantiTahunGlobal(); 
+        }
+
+        function gantiTahunGlobal() {
+            TAHUN_AKTIF = document.getElementById('global-tahun').value;
+            
+            document.getElementById('title-tahun-aktif').innerText = `TA. ${TAHUN_AKTIF}`;
+            document.getElementById('label-upload-tahun').innerText = TAHUN_AKTIF;
+            document.getElementById('form-tahun-tag').innerText = TAHUN_AKTIF;
+            document.querySelectorAll('.btn-tahun-tag').forEach(el => el.innerText = TAHUN_AKTIF);
+            document.querySelectorAll('.rekap-tahun-tag').forEach(el => el.innerText = TAHUN_AKTIF);
+            
+            if(LOGIN_MODE === 'PUSKESMAS') {
+                document.getElementById('label-deskripsi-tabel').innerText = `Rekapitulasi anggaran ${PUSKESMAS_TERVALIDASI} TA. ${TAHUN_AKTIF}`;
+            }
+
+            if(database.length > 0) {
+                aktifkanDanRenderAplikasi();
+            } else {
+                renderTabelKosong();
+            }
+        }
+
+        function renderTabelKosong() {
+            document.getElementById('dashboard-stats').classList.add('opacity-40');
+            document.getElementById('input-container-box').classList.add('opacity-40', 'pointer-events-none');
+            document.getElementById('table-container-box').classList.add('opacity-40', 'pointer-events-none');
+            document.getElementById('table-body').innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 italic">Belum ada basis data online untuk TA. ${TAHUN_AKTIF}. Silakan Admin mengunggah berkas Excel induk.</td></tr>`;
+        }
+
+        document.getElementById('upload-excel').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                prosesDataExcelInduk(rawData);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function prosesDataExcelInduk(rows) {
+            let dataArrayFormattedyangSiapKirim = [];
+            let currentNo = 1;
+
+            for(let i = 0; i < rows.length; i++) {
+                let row = rows[i]; if (!row || row.length < 5) continue;
+                let pkmName = String(row[3] || '').trim();
+                
+                if (pkmName && pkmName !== "Puskesmas" && pkmName !== "PUSKESMAS" && !pkmName.includes("LAPORAN")) {
+                    let paguVal = parseFloat(String(row[4] || '0').replace(/[^0-9.-]/g, '')) || 0;
+                    let realisasiVal = parseFloat(String(row[5] || '0').replace(/[^0-9.-]/g, '')) || 0;
+                    let persenBulat = paguVal > 0 ? Math.round((realisasiVal / paguVal) * 100) : 0;
+                    let ketVal = String(row[7] || '').trim();
+
+                    dataArrayFormattedyangSiapKirim.push({
+                        id: `id-${TAHUN_AKTIF}-${currentNo}`,
+                        tahun: TAHUN_AKTIF, 
+                        no: currentNo++,
+                        jenis: String(row[1] || 'BOK PUSKESMAS').trim(),
+                        menu: String(row[2] || 'Kegiatan BOK').trim(),
+                        puskesmas: pkmName,
+                        pagu: paguVal,
+                        realisasi: realisasiVal,
+                        persen: persenBulat,
+                        keterangan: (ketVal === 'undefined' || ketVal === '0') ? '' : ketVal
+                    });
+                }
+            }
+
+            if(dataArrayFormattedyangSiapKirim.length > 0) {
+                uploadSatuSesiExcelKeCloud(dataArrayFormattedyangSiapKirim);
+            } else {
+                alert("Format file Excel tidak sesuai standar.");
+            }
+        }
+
+        function aktifkanDanRenderAplikasi() {
+            document.getElementById('dashboard-stats').classList.remove('opacity-40');
+            document.getElementById('input-container-box').classList.remove('opacity-40', 'pointer-events-none');
+            document.getElementById('table-container-box').classList.remove('opacity-40', 'pointer-events-none');
+
+            const selectMenu = document.getElementById('select-menu');
+            selectMenu.innerHTML = '<option value="" disabled selected>-- Silakan Pilih Kegiatan --</option>';
+
+            const databaseTahunAktif = database.filter(item => item.tahun === TAHUN_AKTIF);
+
+            // Memuat Filter Menu Kolektif Secara Otomatis
+            const filterRekapMenu = document.getElementById('filter-rekap-menu');
+            const menuLamaTerpilih = filterRekapMenu.value;
+            filterRekapMenu.innerHTML = '<option value="ALL">-- Tampilkan Semua Kegiatan --</option>';
+            const daftarMenuUnik = [...new Set(databaseTahunAktif.map(item => item.menu))];
+            daftarMenuUnik.forEach(menuText => {
+                let opt = document.createElement('option');
+                opt.value = menuText; opt.innerText = menuText;
+                filterRekapMenu.appendChild(opt);
+            });
+            if([...daftarMenuUnik].includes(menuLamaTerpilih)) { filterRekapMenu.value = menuLamaTerpilih; }
+
+            if (LOGIN_MODE === 'ADMIN') {
+                const selectPkm = document.getElementById('select-puskesmas');
+                const pkmLamaTerpilih = selectPkm.value;
+                selectPkm.innerHTML = '<option value="" disabled selected>-- Pilih Puskesmas --</option>';
+                const daftarPuskesmasUnik = [...new Set(databaseTahunAktif.map(item => item.puskesmas))];
+                daftarPuskesmasUnik.forEach(pkm => {
+                    let opt = document.createElement('option');
+                    opt.value = pkm; opt.innerText = pkm;
+                    selectPkm.appendChild(opt);
+                });
+                if(pkmLamaTerpilih) { selectPkm.value = pkmLamaTerpilih; selectMenu.disabled = false; }
+                else { selectMenu.disabled = true; }
+            } else {
+                selectMenu.disabled = false;
+                const kegiatanPkmSaya = databaseTahunAktif.filter(item => item.puskesmas === PUSKESMAS_TERVALIDASI);
+                
+                if(kegiatanPkmSaya.length === 0) {
+                    selectMenu.innerHTML = `<option value="" disabled selected>⚠️ Data Pagu TA. ${TAHUN_AKTIF} Belum Diupload Dinkes</option>`;
+                } else {
+                    kegiatanPkmSaya.forEach(item => {
+                        let opt = document.createElement('option');
+                        opt.value = item.id; opt.innerText = item.menu;
+                        selectMenu.appendChild(opt);
+                    });
+                }
+            }
+
+            renderTable();
+        }
+
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            const kriteriaMenuFilter = document.getElementById('filter-rekap-menu').value;
+            let dataAman = database.filter(item => item.tahun === TAHUN_AKTIF);
+            
+            if (LOGIN_MODE === 'PUSKESMAS') {
+                dataAman = dataAman.filter(item => item.puskesmas === PUSKESMAS_TERVALIDASI);
+            }
+
+            if (LOGIN_MODE === 'ADMIN' && kriteriaMenuFilter !== "ALL") {
+                dataAman = dataAman.filter(item => item.menu === kriteriaMenuFilter);
+                document.getElementById('label-stat-pagu').innerText = "Pagu Khusus Menu Ini (Semua PKM)";
+                document.getElementById('label-stat-realisasi').innerText = "Realisasi Khusus Menu Ini";
+                document.getElementById('label-stat-persen').innerText = "Rerata Capaian Menu Ini";
+            } else if (LOGIN_MODE === 'ADMIN') {
+                document.getElementById('label-stat-pagu').innerText = "Total Pagu DAK (Semua PKM)";
+                document.getElementById('label-stat-realisasi').innerText = "Total Realisasi (Semua PKM)";
+                document.getElementById('label-stat-persen').innerText = "Capaian Penyerapan Total";
+            }
+
+            if(dataAman.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400 italic">Tidak ada data rekapitulasi.</td></tr>`;
+                updateOverallStats(dataAman); return;
+            }
+
+            let displayNo = 1;
+            dataAman.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.id = `row-${row.id}`;
+                tr.className = "hover:bg-slate-50 transition duration-150";
+
+                let pctClass = 'text-red-600 bg-red-50 border-red-200';
+                if (row.persen === 100) pctClass = 'text-emerald-700 bg-emerald-50 border-emerald-200';
+                else if (row.persen >= 80) pctClass = 'text-amber-700 bg-amber-50 border-amber-200';
+
+                tr.innerHTML = `
+                    <td class="py-3 px-2 font-medium text-slate-400 text-center">${displayNo++}</td>
+                    <td class="py-3 px-2 font-bold text-slate-800">${row.puskesmas}</td>
+                    <td class="py-3 px-2 text-slate-600 max-w-[180px] truncate" title="${row.menu}">${row.menu}</td>
+                    <td class="py-3 px-2 text-right font-medium text-slate-600">${formatRupiah(row.pagu)}</td>
+                    <td class="py-3 px-2 text-right font-bold text-teal-700">${formatRupiah(row.realisasi)}</td>
+                    <td class="py-3 px-2 text-center"><span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${pctClass}">${row.persen}%</span></td>
+                    <td class="py-3 px-2 text-slate-500 max-w-[150px] truncate">${row.keterangan ? `<span class="text-slate-700 font-medium">${row.keterangan}</span>` : '<span class="text-slate-300 italic">Belum diisi</span>'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            updateOverallStats(dataAman);
+        }
+
+        function updateOverallStats(dataHitung) {
+            let totalPagu = 0, totalRealisasi = 0;
+            dataHitung.forEach(row => { totalPagu += row.pagu; totalRealisasi += row.realisasi; });
+            const overallPersenBulat = totalPagu > 0 ? Math.round((totalRealisasi / totalPagu) * 100) : 0;
+
+            document.getElementById('stat-total-pagu').innerText = formatRupiah(totalPagu);
+            document.getElementById('stat-total-realisasi').innerText = formatRupiah(totalRealisasi);
+            document.getElementById('stat-avg-persen').innerText = `${overallPersenBulat}%`;
+            document.getElementById('stat-progress-bar').style.width = `${overallPersenBulat}%`;
+        }
+
+        document.getElementById('select-puskesmas').addEventListener('change', function(e) {
+            const selectedPuskesmas = e.target.value;
+            const selectMenu = document.getElementById('select-menu');
+            selectMenu.innerHTML = '<option value="" disabled selected>-- Pilih Menu Kegiatan --</option>';
+            selectMenu.disabled = false;
+
+            const databaseTahunAktif = database.filter(item => item.tahun === TAHUN_AKTIF);
+            const menuTersedia = databaseTahunAktif.filter(item => item.puskesmas === selectedPuskesmas);
+            menuTersedia.forEach(item => {
+                let opt = document.createElement('option');
+                opt.value = item.id; opt.innerText = item.menu;
+                selectMenu.appendChild(opt);
+            });
+            resetFormIsianOnly();
+        });
+
+        document.getElementById('select-menu').addEventListener('change', function(e) {
+            const selectedId = e.target.value;
+            const data = database.find(item => item.id === selectedId);
+
+            if (data) {
+                document.getElementById('empty-state-text').classList.add('hidden');
+                document.querySelectorAll('.hidden-field').forEach(el => el.classList.remove('hidden'));
+
+                document.getElementById('val-jenis').innerText = data.jenis;
+                document.getElementById('val-pagu').innerText = formatRupiah(data.pagu);
+                document.getElementById('val-realisasi').innerText = formatRupiah(data.realisasi);
+                document.getElementById('val-persen').innerText = `${data.persen}%`;
+                document.getElementById('bar-capaian').style.width = `${data.persen}%`;
+                
+                const inputKeterangan = document.getElementById('input-keterangan');
+                inputKeterangan.disabled = false;
+                inputKeterangan.value = data.keterangan;
+                document.getElementById('btn-simpan').disabled = false;
+            }
+        });
+
+        document.getElementById('btn-simpan').addEventListener('click', function() {
+            const selectedId = document.getElementById('select-menu').value;
+            const inputKeterangan = document.getElementById('input-keterangan').value.trim();
+
+            if (!selectedId) return;
+
+            const targetData = database.find(item => item.id === selectedId);
+            if (targetData) {
+                simpanKeteranganKeCloud(targetData, inputKeterangan);
+                
+                if (LOGIN_MODE === 'ADMIN') {
+                    document.getElementById('form-laporan').reset();
+                    document.getElementById('select-menu').innerHTML = '<option value="" disabled selected>-- Pilih Puskesmas Terlebih Dahulu --</option>';
+                    document.getElementById('select-menu').disabled = true;
+                }
+                resetFormIsianOnly();
+            }
+        });
+
+        function resetFormIsianOnly() {
+            document.getElementById('empty-state-text').classList.remove('hidden');
+            document.querySelectorAll('.hidden-field').forEach(el => el.classList.add('hidden'));
+            document.getElementById('input-keterangan').disabled = true;
+            document.getElementById('input-keterangan').value = '';
+            document.getElementById('btn-simpan').disabled = true;
+        }
+
+        function showToast(title, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function logout() {
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function exportToCSV() {
+            if (LOGIN_MODE !== 'ADMIN') return;
+            const kriteriaMenuFilter = document.getElementById('filter-rekap-menu').value;
+            let csvContent = "data:text/csv;charset=utf-8,sep=;\n";
+            csvContent += "No;Tahun Anggaran;Jenis;Menu Kegiatan;Nama Puskesmas;Pagu;Total Realisasi;% Realisasi (Bulat);Keterangan / Alasan Kendala\n";
+            
+            let dataTahunAktif = database.filter(item => item.tahun === TAHUN_AKTIF);
+            if (kriteriaMenuFilter !== "ALL") { dataTahunAktif = dataTahunAktif.filter(item => item.menu === kriteriaMenuFilter); }
+            
+            dataTahunAktif.forEach((row, index) => {
+                let amanKeterangan = (row.keterangan || '').replace(/;/g, ',');
+                let amanMenu = (row.menu || '').replace(/;/g, ',');
+                let amanJenis = (row.jenis || '').replace(/;/g, ',');
+                csvContent += `${index + 1};${row.tahun};"${amanJenis}";"${amanMenu}";"${row.puskesmas}";${row.pagu};${row.realisasi};${row.persen}%;"${amanKeterangan}"\n`;
+            });
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_BOK_Realtime_TA_${TAHUN_AKTIF}.csv`);
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        // Jalankan sinkronisasi cloud pertama kali saat aplikasi dibuka
+        window.onload = fetchDatabaseDariCloud;
+    </script>
+</body>
+</html>
